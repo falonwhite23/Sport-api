@@ -1,55 +1,312 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Pick'em</title>
-  <style>
-    body { font-family: system-ui, sans-serif; max-width: 400px; margin: 40px auto; padding: 0 16px; }
-    input, button { display: block; width: 100%; margin: 8px 0; padding: 10px; font-size: 16px; box-sizing: border-box; }
-    button { cursor: pointer; }
-    #msg { color: #b00; min-height: 1.2em; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pick'em</title>
+<style>
+:root{--bg:#0e1116;--card:#171c24;--line:#262d38;--text:#f2f4f8;--muted:#8b95a5;--accent:#f5b301}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:2}
+.brand{font-weight:800;font-size:20px}
+main{max-width:480px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:0 0 8px}h2{margin:8px 0 16px}h3{margin:16px 0 8px;font-size:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 12px;color:var(--text)}
+input{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid var(--line);background:#0b0e13;color:var(--text);font-size:16px}
+button{font:inherit;color:var(--text);cursor:pointer}
+.primary{width:100%;padding:12px;margin-top:6px;border:0;border-radius:10px;background:var(--accent);color:#1a1300;font-weight:700}
+.ghost{background:none;border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.muted{color:var(--muted)}.center{text-align:center}.err{color:#ff6b6b;min-height:1.2em;margin:6px 0 0}
+a{color:var(--accent)}
+.row{display:flex;align-items:center;gap:12px;width:100%;text-align:left}
+.grow{flex:1}.chev{font-size:24px;color:var(--muted)}
+.code{letter-spacing:2px;color:var(--accent)}
+.tabs{display:flex;gap:8px;margin:12px 0}
+.tab{flex:1;padding:10px;border:1px solid var(--line);border-radius:10px;background:none}
+.tab.on{background:var(--accent);color:#1a1300;border-color:var(--accent);font-weight:700}
+.game .meta{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;margin-bottom:10px}
+.teams{display:flex;align-items:stretch;gap:8px}
+.at{align-self:center;color:var(--muted)}
+.team{flex:1;min-height:76px;padding:10px;border-radius:12px;border:2px solid var(--line);border-left:6px solid var(--c);background:#0b0e13;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;position:relative}
+.team .tname{font-weight:700;text-align:center}
+.team .score{font-size:20px;font-weight:800}
+.team .chk{position:absolute;top:4px;right:8px;color:var(--c)}
+.team.sel{border-color:var(--c);background:color-mix(in srgb,var(--c) 18%,#0b0e13);animation:pop .25s}
+.team.win{box-shadow:0 0 0 2px #2ecc71}.team.lose{box-shadow:0 0 0 2px #e5484d}
+.team:disabled{cursor:default;opacity:.85}
+@keyframes pop{50%{transform:scale(1.04)}}
+.rank{width:28px;font-weight:800;color:var(--muted)}
+.pts{font-size:24px;font-weight:800;color:var(--accent)}
+.me{border-color:var(--accent)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#fff;color:#111;padding:10px 16px;border-radius:999px;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+</style>
 </head>
 <body>
-  <h1>Pick'em</h1>
-  <div id="authBox">
-    <input id="name" placeholder="Name (sign up only)">
-    <input id="email" type="email" placeholder="Email">
-    <input id="password" type="password" placeholder="Password (8+ characters)">
-    <button onclick="auth('signup')">Sign up</button>
-    <button onclick="auth('login')">Log in</button>
-    <p id="msg"></p>
-  </div>
-  <div id="welcome" style="display:none">
-    <h2 id="hello"></h2>
-    <button onclick="logout()">Log out</button>
-  </div>
-  <script>
-    function show(user) {
-      document.getElementById('authBox').style.display = user ? 'none' : 'block';
-      document.getElementById('welcome').style.display = user ? 'block' : 'none';
-      if (user) document.getElementById('hello').textContent = 'Welcome, ' + user.name + '!';
-    }
-    async function auth(kind) {
-      const body = {
-        name: document.getElementById('name').value,
-        email: document.getElementById('email').value,
-        password: document.getElementById('password').value,
-      };
-      const res = await fetch('/' + kind, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      const data = await res.json();
-      if (!res.ok) { document.getElementById('msg').textContent = data.error || 'Something went wrong'; return; }
-      localStorage.setItem('token', data.token);
-      localStorage.setItem('user', JSON.stringify(data.user));
-      show(data.user);
-    }
-    function logout() { localStorage.clear(); show(null); }
-    show(JSON.parse(localStorage.getItem('user') || 'null'));
-  </script>
+<header>
+  <div class="brand">🏈 Pick'em</div>
+  <button class="ghost" id="logoutBtn" data-act="logout" hidden>Log out</button>
+</header>
+<main>
+  <section id="authView" hidden></section>
+  <section id="homeView" hidden></section>
+  <section id="leagueView" hidden></section>
+</main>
+<div id="toast"></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+let token = null, user = null;
+try { token = localStorage.getItem('token'); user = JSON.parse(localStorage.getItem('user') || 'null'); } catch (e) {}
+let leagues = [], league = null, games = [], picks = {}, board = [], tab = 'games', authMode = 'login';
+
+const TEAM_COLORS = [['lsu', '#7b3fbf'], ['saints', '#d3bc8d'], ['pelicans', '#1d6fd1']];
+function teamColor(name) {
+  const n = name.toLowerCase();
+  for (const [k, c] of TEAM_COLORS) if (n.includes(k)) return c;
+  let h = 0;
+  for (const ch of n) h = (h * 31 + ch.charCodeAt(0)) % 360;
+  return `hsl(${h} 70% 55%)`;
+}
+
+let toastTimer;
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('on'), 2500);
+}
+
+async function api(path, method = 'GET', body) {
+  const res = await fetch(path, {
+    method,
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && token && path !== '/login' && path !== '/signup') {
+    logout();
+    throw new Error(data.error || 'Please log in again');
+  }
+  if (!res.ok) throw new Error(data.error || 'Something went wrong');
+  return data;
+}
+
+function showView(name) {
+  ['authView', 'homeView', 'leagueView'].forEach((v) => ($(v).hidden = v !== name));
+  $('logoutBtn').hidden = name === 'authView';
+}
+
+// ---------- Auth ----------
+function renderAuth() {
+  showView('authView');
+  const su = authMode === 'signup';
+  $('authView').innerHTML = `
+    <div class="card">
+      <h1>${su ? 'Create your account' : 'Welcome back'}</h1>
+      ${su ? '<input id="name" placeholder="Your name" autocomplete="name">' : ''}
+      <input id="email" type="email" placeholder="Email" autocomplete="email">
+      <input id="password" type="password" placeholder="Password (8+ characters)" autocomplete="${su ? 'new-password' : 'current-password'}">
+      <button class="primary" data-act="auth">${su ? 'Sign up' : 'Log in'}</button>
+      <p class="muted center">${su ? 'Already have an account?' : 'New here?'} <a href="#" data-act="swap">${su ? 'Log in' : 'Sign up'}</a></p>
+      <p id="authMsg" class="err"></p>
+    </div>`;
+}
+
+async function doAuth() {
+  const body = { email: $('email').value, password: $('password').value };
+  if (authMode === 'signup') body.name = $('name').value;
+  try {
+    const data = await api('/' + authMode, 'POST', body);
+    token = data.token;
+    user = data.user;
+    try { localStorage.setItem('token', token); localStorage.setItem('user', JSON.stringify(user)); } catch (e) {}
+    goHome();
+  } catch (e) {
+    $('authMsg').textContent = e.message;
+  }
+}
+
+function logout() {
+  token = null;
+  user = null;
+  try { localStorage.clear(); } catch (e) {}
+  renderAuth();
+}
+
+// ---------- Home ----------
+async function goHome() {
+  try {
+    leagues = await api('/api/leagues');
+    renderHome();
+  } catch (e) {
+    if (token) toast(e.message);
+  }
+}
+
+function renderHome() {
+  showView('homeView');
+  const list = leagues.length
+    ? leagues.map((l, i) => `
+        <button class="card row" data-act="open" data-i="${i}">
+          <span class="grow"><b>${esc(l.name)}</b><br><span class="muted">${esc(l.members)} member${l.members === 1 ? '' : 's'}</span></span>
+          <span class="chev">›</span>
+        </button>`).join('')
+    : '<p class="muted center">No leagues yet. Create one or join with a code.</p>';
+  $('homeView').innerHTML = `
+    <h2>Hi, ${esc(user.name)} 👋</h2>
+    <h3>Your leagues</h3>${list}
+    <div class="card"><h3>Create a league</h3>
+      <input id="lname" placeholder="League name">
+      <button class="primary" data-act="create">Create</button></div>
+    <div class="card"><h3>Join with a code</h3>
+      <input id="lcode" placeholder="Invite code" autocapitalize="characters">
+      <button class="primary" data-act="join">Join</button></div>`;
+}
+
+async function createLeague() {
+  try { await openLeague(await api('/api/leagues', 'POST', { name: $('lname').value })); }
+  catch (e) { toast(e.message); }
+}
+
+async function joinLeague() {
+  try { await openLeague(await api('/api/leagues/join', 'POST', { code: $('lcode').value })); }
+  catch (e) { toast(e.message); }
+}
+
+// ---------- League ----------
+async function loadBoard() {
+  board = await api(`/api/leagues/${league.id}/leaderboard`);
+}
+
+async function openLeague(l) {
+  try {
+    league = l;
+    tab = 'games';
+    const [g, p] = await Promise.all([api('/api/games'), api(`/api/leagues/${l.id}/picks`)]);
+    games = g;
+    picks = {};
+    p.forEach((x) => (picks[x.game_id] = x.picked_team));
+    await loadBoard();
+    renderLeague();
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+function fmt(ms) {
+  const m = Math.floor(ms / 60000);
+  const d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mm = m % 60;
+  return d ? `${d}d ${h}h` : h ? `${h}h ${mm}m` : `${mm}m`;
+}
+
+function tick() {
+  document.querySelectorAll('.cd').forEach((el) => {
+    const ms = new Date(el.dataset.k) - Date.now();
+    if (ms <= 0) renderLeague();
+    else el.textContent = fmt(ms);
+  });
+}
+setInterval(tick, 20000);
+
+function gameCard(g) {
+  const locked = new Date(g.kickoff) <= new Date();
+  const done = g.home_score !== null && g.away_score !== null;
+  const mine = picks[g.id];
+  const winner = done ? (g.home_score > g.away_score ? g.home_team : g.away_score > g.home_score ? g.away_team : null) : null;
+  const btn = (team, score) => {
+    const sel = mine === team;
+    const res = done && sel ? (winner === team ? ' win' : ' lose') : '';
+    return `<button class="team${sel ? ' sel' : ''}${res}" style="--c:${teamColor(team)}" data-act="pick" data-g="${g.id}" data-t="${esc(team)}" ${locked ? 'disabled' : ''}>
+      <span class="tname">${esc(team)}</span>${done ? `<span class="score">${score}</span>` : ''}${sel ? '<span class="chk">✓</span>' : ''}
+    </button>`;
+  };
+  const when = new Date(g.kickoff).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+  const status = done ? 'Final' : locked ? '🔒 Locked' : `Locks in <span class="cd" data-k="${g.kickoff}"></span>`;
+  return `<div class="card game">
+    <div class="meta"><span>${esc(when)}</span><span>${status}</span></div>
+    <div class="teams">${btn(g.away_team, g.away_score)}<span class="at">@</span>${btn(g.home_team, g.home_score)}</div>
+  </div>`;
+}
+
+function boardHtml() {
+  if (!board.length) return '<p class="muted center">No members yet.</p>';
+  return board.map((r, i) => `
+    <div class="card row${r.id === user.id ? ' me' : ''}">
+      <span class="rank">${i + 1}</span>
+      <span class="grow"><b>${esc(r.name)}</b><br><span class="muted">${r.total} pick${r.total === 1 ? '' : 's'}</span></span>
+      <span class="pts">${r.correct}</span>
+    </div>`).join('');
+}
+
+function renderLeague() {
+  showView('leagueView');
+  const body = tab === 'games'
+    ? (games.length ? games.map(gameCard).join('') : '<p class="muted center">No games yet.</p>')
+    : boardHtml();
+  $('leagueView').innerHTML = `
+    <button class="ghost" data-act="back">← Leagues</button>
+    <div class="card" style="margin-top:12px">
+      <h1>${esc(league.name)}</h1>
+      <p class="muted">Invite code <b class="code">${esc(league.join_code)}</b></p>
+      <button class="ghost" data-act="invite">Copy invite</button>
+    </div>
+    <div class="tabs">
+      <button class="tab${tab === 'games' ? ' on' : ''}" data-act="tab" data-tab="games">Games</button>
+      <button class="tab${tab === 'board' ? ' on' : ''}" data-act="tab" data-tab="board">Leaderboard</button>
+    </div>
+    ${body}`;
+  tick();
+}
+
+async function pick(gameId, team) {
+  try {
+    await api(`/api/leagues/${league.id}/picks`, 'POST', { game_id: gameId, picked_team: team });
+    picks[gameId] = team;
+    renderLeague();
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+async function invite() {
+  const text = `Join my Pick'em league "${league.name}" with code ${league.join_code}: ${location.origin}`;
+  try { await navigator.clipboard.writeText(text); toast('Invite copied!'); }
+  catch (e) { toast('Invite code: ' + league.join_code); }
+}
+
+// ---------- Events ----------
+document.addEventListener('click', async (e) => {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  e.preventDefault();
+  const act = el.dataset.act;
+  if (act === 'swap') { authMode = authMode === 'signup' ? 'login' : 'signup'; renderAuth(); }
+  else if (act === 'auth') doAuth();
+  else if (act === 'logout') logout();
+  else if (act === 'create') createLeague();
+  else if (act === 'join') joinLeague();
+  else if (act === 'open') openLeague(leagues[+el.dataset.i]);
+  else if (act === 'back') goHome();
+  else if (act === 'invite') invite();
+  else if (act === 'pick') pick(+el.dataset.g, el.dataset.t);
+  else if (act === 'tab') {
+    tab = el.dataset.tab;
+    if (tab === 'board') { try { await loadBoard(); } catch (err) { toast(err.message); } }
+    renderLeague();
+  }
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
+  const b = e.target.closest('.card')?.querySelector('.primary');
+  if (b) b.click();
+});
+
+if (token && user) goHome(); else renderAuth();
+</script>
 </body>
 </html>
