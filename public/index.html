@@ -8,6 +8,9 @@
 :root{--bg:#0e1116;--card:#171c24;--line:#262d38;--text:#f2f4f8;--muted:#8b95a5;--accent:#f5b301}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+body::before{content:"";position:fixed;inset:0;z-index:-2;background:var(--bgimg) center/cover no-repeat}
+body::after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(rgba(8,10,18,.5),rgba(8,10,18,.82))}
+.card{background:rgba(23,28,36,.9)}
 header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:2}
 .brand{font-weight:800;font-size:20px}
 main{max-width:480px;margin:0 auto;padding:16px}
@@ -95,9 +98,14 @@ async function api(path, method = 'GET', body) {
   return data;
 }
 
+function setBg(file) {
+  document.body.style.setProperty('--bgimg', "url('/images/" + file + "')");
+}
+
 function showView(name) {
   ['authView', 'homeView', 'leagueView'].forEach((v) => ($(v).hidden = v !== name));
   $('logoutBtn').hidden = name === 'authView';
+  setBg({ authView: 'bg-football-run.svg', homeView: 'bg-basketball-dunk.svg', leagueView: 'bg-football-pass.svg' }[name]);
 }
 
 // ---------- Auth ----------
@@ -244,6 +252,7 @@ function boardHtml() {
 
 function renderLeague() {
   showView('leagueView');
+    setBg(tab === 'games' ? 'bg-football-pass.svg' : 'bg-soccer-kick.svg');
   const body = tab === 'games'
     ? (games.length ? games.map(gameCard).join('') : '<p class="muted center">No games yet.</p>')
     : boardHtml();
